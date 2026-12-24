@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>videocapture 直播观看</title>
+<style>
+  :root { --ink:#2b2118; --muted:#7d7265; --line:#d8cfc2; --paper:#f6f1e7; --accent:#c8431a; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; padding:0; min-height:100%; background:var(--paper); color:var(--ink);
+    font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", Arial, sans-serif; }
+  body { display:flex; align-items:center; justify-content:center; padding:24px; }
+  .card { width:100%; max-width:980px; background:#fffdf8; border:2px solid var(--ink);
+    border-radius:22px; padding:26px 28px 22px; box-shadow:8px 10px 0 rgba(43,33,24,.10); }
+  h1 { margin:0; font-size:22px; letter-spacing:1px; }
+  .sub { margin:6px 0 18px; color:var(--muted); font-size:14px; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; }
+  input { flex:1 1 320px; min-width:0; height:46px; padding:0 14px; font-size:17px;
+    letter-spacing:1.5px; text-transform:uppercase; border:2px solid var(--ink); border-radius:12px;
+    background:#fff; color:var(--ink); outline:none; }
+  input:focus { border-color:var(--accent); box-shadow:0 0 0 3px rgba(200,67,26,.15); }
+  button { height:46px; padding:0 22px; font-size:16px; font-weight:600; color:#fff;
+    background:var(--accent); border:2px solid var(--ink); border-radius:12px; cursor:pointer; }
+  button:hover { filter:brightness(1.05); }
+  button.ghost { background:#fffdf8; color:var(--ink); }
+  button.small { height:36px; padding:0 14px; font-size:14px; border-radius:10px; }
+  button.active { background:var(--accent); color:#fff; }
+  .error { min-height:22px; margin:10px 2px 0; color:#b3261e; font-size:14px; }
+  .playerWrap { display:none; margin-top:14px; }
+  .playerWrap.show { display:block; }
+  .playerBox { position:relative; width:100%; aspect-ratio:16/9; background:#111; border-radius:14px;
+    overflow:hidden; border:2px solid var(--ink); }
+  iframe { position:absolute; inset:0; width:100%; height:100%; border:0; background:#000; }
+  .statusOverlay { position:absolute; inset:0; display:none; flex-direction:column; align-items:center;
+    justify-content:center; gap:10px; padding:24px; text-align:center; color:#fffdf8;
+    background:rgba(20,16,12,.92); z-index:5; }
+  .statusOverlay.show { display:flex; }
+  .statusTitle { font-size:18px; font-weight:700; letter-spacing:.5px; }
+  .statusDesc { max-width:520px; font-size:13px; line-height:1.7; color:#e4d8c7; }
+  .spinner { width:34px; height:34px; border-radius:50%; border:3px solid rgba(255,253,248,.25);
+    border-top-color:#ff8a5c; animation:spin 1s linear infinite; }
+  .statusOverlay.noSpinner .spinner { display:none; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  .bar { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-top:12px; }
+  .watching { font-size:14px; color:var(--muted); }
+  .watching b { color:var(--ink); letter-spacing:1px; }
+  .actions { display:flex; gap:8px; flex-wrap:wrap; }
+  .tips { margin-top:14px; color:var(--muted); font-size:13px; line-height:1.7; }
+  @media (max-width:560px) {
+    body { padding:12px; align-items:flex-start; }
+    .card { padding:18px 16px; border-radius:16px; }
+    input { flex-basis:100%; }
+    button { flex:1; }
+  }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>videocapture 直播观看</h1>
+  <div class="sub">输入主播提供的直播密钥开始观看。密钥仅本次直播有效，主播停止直播后失效。</div>
+
+  <div class="row">
+    <input id="keyInput" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false"
+           maxlength="14" placeholder="请输入直播密钥，例如 ABCD-EFGH-JKLM">
+    <button id="watchBtn" type="button">观看直播</button>
+  </div>
+  <div id="error" class="error"></div>
+
+  <div id="playerWrap" class="playerWrap">
+    <div class="playerBox">
+      <iframe id="playerFrame" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen
+              referrerpolicy="no-referrer"></iframe>
+      <div id="statusOverlay" class="statusOverlay show">
+        <div class="spinner"></div>
+        <div id="statusTitle" class="statusTitle">正在连接直播…</div>
+        <div id="statusDesc" class="statusDesc">请稍候</div>
+      </div>
+    </div>
+    <div class="bar">
+      <div class="watching">正在观看密钥：<b id="keyShow"></b></div>
+      <div class="actions">
+        <button id="hlsBtn" class="small active" type="button">标准观看</button>
+        <button id="webrtcBtn" class="small ghost" type="button">低延迟观看</button>
+        <button id="resetBtn" class="small ghost" type="button">更换密钥</button>
+      </div>
+    </div>
+    <div class="tips">
+      标准观看兼容性最好（延迟约 1～3 秒）；低延迟观看延迟低于 1 秒，若一直转圈请切回标准观看。<br>
+      如果输入密钥后一直看不到画面：请确认密钥是否正确、主播是否已经点开始直播。
+    </div>
+  </div>
+
+  <div id="initialTips" class="tips">
+    没有密钥无法观看直播；请向主播索取本次的 12 位直播密钥。
+  </div>
+</div>
+
+<script>
+(function(){
+  var input = document.getElementById('keyInput');
+  var watchBtn = document.getElementById('watchBtn');
+  var errorBox = document.getElementById('error');
+  var playerWrap = document.getElementById('playerWrap');
+  var frame = document.getElementById('playerFrame');
+  var keyShow = document.getElementById('keyShow');
+  var hlsBtn = document.getElementById('hlsBtn');
+  var webrtcBtn = document.getElementById('webrtcBtn');
+  var resetBtn = document.getElementById('resetBtn');
+  var initialTips = document.getElementById('initialTips');
+  var overlay = document.getElementById('statusOverlay');
+  var statusTitle = document.getElementById('statusTitle');
+  var statusDesc = document.getElementById('statusDesc');
+
+  var currentKey = '';
+  var currentMode = 'hls';
+  var watchToken = 0;
+  var pollTimer = null;
+  var frameLoaded = false;
+  var streamOk = false;
+  var switching = false;
+
+  function normalize(v){
+    return String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
+  }
+  function formatKey(raw){
+    var parts = [];
+    for(var i = 0; i < raw.length; i += 4){ parts.push(raw.slice(i, i + 4)); }
+    return parts.join('-');
+  }
+  function setError(msg){ errorBox.textContent = msg || ''; }
+  function host(){ return location.hostname || '127.0.0.1'; }
+  function playerUrl(key, mode){
+    var port = (mode === 'webrtc') ? 8889 : 8888;
+    return 'http://' + host() + ':' + port + '/live/' + encodeURIComponent(key) + '/';
+  }
+  function playlistUrl(key){
+    return 'http://' + host() + ':8888/live/' + encodeURIComponent(key) + '/index.m3u8';
+  }
+  function showOverlay(title, desc, spinner){
+    statusTitle.textContent = title;
+    statusDesc.textContent = desc || '';
+    overlay.classList.toggle('noSpinner', !spinner);
+    overlay.classList.add('show');
+  }
+  function hideOverlay(){
+    overlay.classList.remove('show');
+  }
+  function updateModeButtons(){
+    hlsBtn.classList.toggle('active', currentMode === 'hls');
+    hlsBtn.classList.toggle('ghost', currentMode !== 'hls');
+    webrtcBtn.classList.toggle('active', currentMode === 'webrtc');
+    webrtcBtn.classList.toggle('ghost', currentMode !== 'webrtc');
+  }
+  function stopPolling(){
+    if(pollTimer){ clearTimeout(pollTimer); pollTimer = null; }
+  }
+  function stopFrame(){
+    frameLoaded = false;
+    frame.src = 'about:blank';
+  }
+  function streamAvailable(key, token){
+    return fetch(playlistUrl(key), {
+      method: 'GET', mode: 'cors', cache: 'no-store', credentials: 'omit'
+    }).then(function(resp){
+      if(token !== watchToken) return false;
+      return resp.ok;
+    }).catch(function(){
+      return false;
+    });
+  }
+  function loadPlayer(){
+    frameLoaded = false;
+    frame.src = playerUrl(currentKey, currentMode);
+  }
+  function checkStream(token, initial){
+    if(token !== watchToken){ return; }
+    streamAvailable(currentKey, token).then(function(ok){
+      if(token !== watchToken){ return; }
+      if(ok){
+        streamOk = true;
+        if(!frameLoaded && frame.src !== playerUrl(currentKey, currentMode)){
+          showOverlay('正在加载画面…', '直播可观看，正在连接播放器，请稍候。', true);
+          loadPlayer();
+        }
+      }
+      else{
+        streamOk = false;
+        if(frame.src !== 'about:blank'){ stopFrame(); }
+        if(initial){
+          showOverlay('密钥错误，或主播尚未开始直播',
+            '请核对 12 位密钥是否输入正确，并确认主播已经点开始直播。正在自动检测，开播后会自动加载画面。', false);
+        }
+        else{
+          showOverlay('直播已结束或暂时无法连接',
+            '如果主播还在直播，可能是网络波动，正在自动重试；如果主播已停止，请向主播索取新的直播密钥。', false);
+        }
+      }
+      if(token === watchToken){
+        stopPolling();
+        pollTimer = setTimeout(function(){ checkStream(token, false); }, 2000);
+      }
+    });
+  }
+  function beginWatch(mode){
+    var raw = normalize(input.value);
+    if(raw.length !== 12){
+      setError('请输入完整的 12 位直播密钥，格式例如：ABCD-EFGH-JKLM');
+      input.focus();
+      return;
+    }
+    setError('');
+    currentKey = raw;
+    currentMode = (mode === 'webrtc') ? 'webrtc' : 'hls';
+    watchToken++;
+    var token = watchToken;
+    stopPolling();
+    frameLoaded = false;
+    streamOk = false;
+    frame.src = 'about:blank';
+    keyShow.textContent = formatKey(raw);
+    updateModeButtons();
+    playerWrap.classList.add('show');
+    initialTips.style.display = 'none';
+    showOverlay('正在连接直播…', '正在确认密钥和直播状态，请稍候。', true);
+    checkStream(token, true);
+  }
+  function switchMode(mode){
+    if(!currentKey || switching){ return; }
+    switching = true;
+    currentMode = mode;
+    watchToken++;
+    stopPolling();
+    stopFrame();
+    streamOk = false;
+    updateModeButtons();
+    showOverlay('正在切换观看方式…', '请稍候', true);
+    checkStream(watchToken, false);
+    setTimeout(function(){ switching = false; }, 300);
+  }
+  function resetWatch(){
+    watchToken++;
+    stopPolling();
+    stopFrame();
+    playerWrap.classList.remove('show');
+    initialTips.style.display = '';
+    input.value = '';
+    currentKey = '';
+    streamOk = false;
+    setError('');
+    hideOverlay();
+    input.focus();
+  }
+
+  frame.addEventListener('load', function(){
+    if(!streamOk || frame.src === 'about:blank'){ return; }
+    frameLoaded = true;
+    hideOverlay();
+  });
+
+  input.addEventListener('input', function(){
+    var raw = normalize(input.value);
+    input.value = formatKey(raw);
+    setError('');
+  });
+  input.addEventListener('keydown', function(e){
+    if(e.key === 'Enter'){ e.preventDefault(); beginWatch('hls'); }
+  });
+  watchBtn.addEventListener('click', function(){ beginWatch('hls'); });
+  hlsBtn.addEventListener('click', function(){
+    if(!currentKey){ return; }
+    if(currentMode === 'hls' && streamOk && frameLoaded){ return; }
+    switchMode('hls');
+  });
+  webrtcBtn.addEventListener('click', function(){
+    if(!currentKey){ return; }
+    if(currentMode === 'webrtc' && streamOk && frameLoaded){ return; }
+    switchMode('webrtc');
+  });
+  resetBtn.addEventListener('click', resetWatch);
+  input.focus();
+})();
+</script>
+</body>
+</html>

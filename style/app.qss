@@ -1,0 +1,314 @@
+/* ============================================================
+   录屏推流平台 · 暖纸复古手账风
+   暖米色纸张 + 墨色描边 + 硬投影 + 橙/黄点缀
+   字体统一使用 pt（150% 缩放下映射为整数物理像素，避免小字发虚）
+   ============================================================ */
+
+QWidget#FFCapWindow {
+    background: #F8F5EE;
+}
+
+QToolTip {
+    background: #FFFDF8;
+    color: #2B2118;
+    border: 2px solid #2B2118;
+    padding: 4px 8px;
+    font-size: 9pt;
+}
+
+/* ---------- 顶部标题栏 ---------- */
+QLabel#titleLabel {
+    font-size: 12pt;
+    font-weight: bold;
+    color: #2B2118;
+}
+
+QLabel#subtitleLabel {
+    font-size: 8pt;
+    font-weight: normal;
+    color: #6B6257;
+    padding-top: 5px;
+}
+
+QPushButton#minimizeBtn,
+QPushButton#maximizeBtn,
+QPushButton#closeBtn {
+    background: transparent;
+    border: 2px solid transparent;
+    border-radius: 8px;
+    padding: 0px;
+}
+
+QPushButton#minimizeBtn:hover,
+QPushButton#maximizeBtn:hover,
+QPushButton#closeBtn:hover {
+    background: #FFE27A;
+    border: 2px solid #2B2118;
+}
+
+QPushButton#minimizeBtn:pressed,
+QPushButton#maximizeBtn:pressed,
+QPushButton#closeBtn:pressed {
+    background: #F2C94C;
+}
+
+/* ---------- 卡片 ---------- */
+QFrame#previewCard,
+QFrame#modeCard,
+QFrame#sourceCard,
+QFrame#settingsCard {
+    background: #FFFDF8;
+    border: 2px solid #2B2118;
+    border-radius: 14px;
+}
+
+QFrame#previewBar {
+    background: #F1EAD9;
+    border: 2px solid #2B2118;
+    border-radius: 8px;
+}
+
+/* 预览占位提示卡（方格纸背景由 FFPreviewPlaceholder 自绘） */
+QFrame#previewHintCard {
+    background: #FFFDF8;
+    border: 2px solid #2B2118;
+    border-radius: 12px;
+}
+
+QLabel#previewHintTitle {
+    font-size: 10pt;
+    font-weight: bold;
+    color: #2B2118;
+}
+
+QLabel#previewHintSub {
+    font-size: 8pt;
+    font-weight: normal;
+    color: #6B6257;
+}
+
+/* ---------- 预览区文字 ---------- */
+QLabel#previewTitleLabel {
+    font-size: 10pt;
+    font-weight: bold;
+    color: #2B2118;
+}
+
+QLabel#previewInfoLabel {
+    font-size: 9pt;
+    font-weight: normal;
+    color: #5A5146;
+}
+
+QLabel#resolutionLabel {
+    font-size: 8pt;
+    font-weight: normal;
+    color: #6B6257;
+}
+
+/* ---------- 侧栏标题与字段标签 ---------- */
+QLabel#modeLabel,
+QLabel#sourceLabel,
+QLabel#captureConfigLabel {
+    font-size: 10pt;
+    font-weight: bold;
+    color: #2B2118;
+}
+
+QLabel#captureLabel,
+QLabel#liveLabel,
+QLabel#microphoneVolumeLabel,
+QLabel#audioVolumeLabel,
+QLabel#smoothLabel,
+QLabel#whiteLabel {
+    font-size: 9pt;
+    font-weight: normal;
+    color: #4A4036;
+}
+
+QLabel#captureProcessLabel {
+    font-size: 8pt;
+    font-weight: normal;
+    color: #6B6257;
+}
+
+QLabel#captureProcessTimeLabel {
+    font-family: "Consolas", "Courier New", monospace;
+    font-size: 15pt;
+    font-weight: bold;
+    color: #2B2118;
+}
+
+/* ---------- 模式切换（分段按钮） ---------- */
+QRadioButton#captureRadioButton,
+QRadioButton#liveRadioButton,
+QRadioButton#meetingRadioButton {
+    background: #FFFDF8;
+    border: 2px solid #2B2118;
+    border-radius: 9px;
+    padding: 6px 6px;
+    font-size: 9pt;
+    font-weight: bold;
+    color: #2B2118;
+}
+
+QRadioButton#captureRadioButton:hover,
+QRadioButton#liveRadioButton:hover,
+QRadioButton#meetingRadioButton:hover {
+    background: #FFE27A;
+}
+
+QRadioButton#captureRadioButton:checked,
+QRadioButton#liveRadioButton:checked,
+QRadioButton#meetingRadioButton:checked {
+    background: #EB6834;
+    color: #FFFFFF;
+}
+
+QRadioButton::indicator {
+    width: 0px;
+    height: 0px;
+    border: none;
+    background: transparent;
+    image: none;
+}
+
+/* ---------- 输入框 ---------- */
+QLineEdit {
+    background: #FFFDF8;
+    border: 2px solid #2B2118;
+    border-radius: 8px;
+    padding: 4px 8px;
+    font-size: 9pt;
+    font-weight: normal;
+    color: #2B2118;
+    selection-background-color: #FFE27A;
+    selection-color: #2B2118;
+}
+
+QLineEdit:focus {
+    background: #FFF9E3;
+}
+
+QLineEdit:disabled {
+    background: #F1EAD9;
+    color: #8A8175;
+    border-color: #C9BFAF;
+}
+
+/* ---------- 下拉框 ---------- */
+QComboBox {
+    background: #FFFDF8;
+    border: 2px solid #2B2118;
+    border-radius: 8px;
+    padding: 4px 8px;
+    font-size: 9pt;
+    font-weight: normal;
+    color: #2B2118;
+}
+
+QComboBox:hover {
+    background: #FFFBEF;
+}
+
+QComboBox:disabled {
+    background: #F1EAD9;
+    color: #8A8175;
+    border-color: #C9BFAF;
+}
+
+QComboBox::drop-down {
+    border: none;
+    width: 24px;
+}
+
+QComboBox::down-arrow {
+    image: url(:/image/chevronDown.svg);
+    width: 12px;
+    height: 12px;
+}
+
+QComboBox QAbstractItemView {
+    background: #FFFDF8;
+    border: 2px solid #2B2118;
+    padding: 4px;
+    outline: 0;
+    font-size: 9pt;
+    color: #2B2118;
+    selection-background-color: #FFE27A;
+    selection-color: #2B2118;
+}
+
+/* ---------- 复选框 ---------- */
+QCheckBox {
+    spacing: 6px;
+    font-size: 9pt;
+    font-weight: normal;
+    color: #2B2118;
+}
+
+/* 复选框与滑块改由 FFWarmCheckBox / FFWarmSlider 自绘（含悬停、勾选、按压动效） */
+
+/* ---------- 普通按钮 ---------- */
+QPushButton#browseBtn,
+QPushButton#refreshDevicesBtn {
+    background: #FFFDF8;
+    border: 2px solid #2B2118;
+    border-radius: 8px;
+    padding: 4px 10px;
+    font-size: 9pt;
+    font-weight: bold;
+    color: #2B2118;
+}
+
+QPushButton#browseBtn:hover,
+QPushButton#refreshDevicesBtn:hover {
+    background: #FFE27A;
+}
+
+QPushButton#browseBtn:pressed,
+QPushButton#refreshDevicesBtn:pressed {
+    background: #EB6834;
+    color: #FFFFFF;
+}
+
+QPushButton#browseBtn:disabled,
+QPushButton#refreshDevicesBtn:disabled {
+    background: #F1EAD9;
+    color: #8A8175;
+    border-color: #C9BFAF;
+}
+
+/* ---------- 开始 / 停止 大圆按钮 ---------- */
+QPushButton#startBtn {
+    background: #EB6834;
+    border: 2px solid #2B2118;
+    border-radius: 28px;
+}
+
+QPushButton#startBtn:hover {
+    background: #F27C4B;
+}
+
+QPushButton#startBtn:pressed {
+    background: #D3531F;
+}
+
+QPushButton#stopBtn {
+    background: #FFFDF8;
+    border: 2px solid #2B2118;
+    border-radius: 28px;
+}
+
+QPushButton#stopBtn:hover {
+    background: #FFE27A;
+}
+
+QPushButton#stopBtn:pressed {
+    background: #F2C94C;
+}
+
+QPushButton#stopBtn:disabled {
+    background: #F1EAD9;
+    border-color: #C9BFAF;
+}

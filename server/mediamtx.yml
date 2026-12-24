@@ -1,0 +1,75 @@
+# MediaMTX 流媒体服务器配置（配合 videocapture 直播推流使用）
+# 适配 MediaMTX v1.22.x 配置格式；如使用旧版本，启动日志提示未知字段时可按提示删掉对应项。
+# 官方完整配置参考：https://mediamtx.org/docs/references/configuration-file
+
+logLevel: info
+logDestinations: [stdout]
+
+# 控制 API 只监听本机，避免公网暴露
+api: yes
+apiAddress: 127.0.0.1:9997
+
+# RTMP：接收 videocapture 的推流（rtmp://服务器IP:1935/live/test）
+rtmp: yes
+rtmpAddress: :1935
+
+# RTSP（可选，便于 VLC 等播放器拉流）
+rtsp: yes
+rtspAddress: :8554
+
+# HLS：浏览器直接观看（http://服务器IP:8888/live/test/）
+# lowLatency 为 LL-HLS，作为 WebRTC 连不上时的兼容兜底，延迟比普通 HLS 更低
+hls: yes
+hlsAddress: :8888
+hlsAllowOrigins: ["*"]
+hlsVariant: lowLatency
+hlsSegmentCount: 7
+hlsSegmentDuration: 1s
+hlsPartDuration: 200ms
+
+# WebRTC：浏览器低延迟观看（会议页优先使用，延迟通常 < 1 秒）
+webrtc: yes
+webrtcAddress: :8889
+webrtcAllowOrigins: ["*"]
+webrtcLocalUDPAddress: :8189
+webrtcIPsFromInterfaces: yes
+# 容器内网卡 IP 浏览器不可达，必须额外通告服务器公网 IP，WebRTC 才能直连
+# 部署时把下面的示例地址改成自己的服务器公网 IP
+webrtcAdditionalHosts: ["203.0.113.10"]
+
+# SRT（可选，videocapture 也支持 srt:// 推流）
+srt: yes
+srtAddress: :8890
+
+# 路径：任意流名均可推流/观看，例如 /live/test、/live/room2
+# 观看端（HLS/WebRTC）匿名可读，但不知道直播密钥仍无法定位到具体流；
+# 推流端必须使用下面的 publisher 账号密码，防止陌生人向服务器推流占用带宽。
+authMethod: internal
+authInternalUsers:
+  # 观众：匿名只读（具体流路径由每次开播的随机密钥保护）
+  - user: any
+    pass:
+    ips: []
+    permissions:
+      - action: read
+      - action: playback
+
+  # 本机管理 API/指标（apiAddress 已限制为本机 127.0.0.1）
+  - user: any
+    pass:
+    ips: ["127.0.0.1", "::1"]
+    permissions:
+      - action: api
+      - action: metrics
+      - action: pprof
+
+  # 推流账号：videocapture 软件推流地址中携带该用户名和密码（部署前请改成自己的强密码）
+  - user: publisher
+    pass: "change-this-publisher-password"
+    ips: []
+    permissions:
+      - action: publish
+
+paths:
+  all_others:
+    source: publisher
